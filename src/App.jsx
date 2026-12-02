@@ -33,9 +33,16 @@ const CONFIG = {
   whatsappNumero: '5577999999999', // <-- Troque pelo seu WhatsApp com DDD (ex: 5577988887777)
   mensagemPadraoWpp:
     'Olá! Vi a página do sistema AutoGestor para oficinas e autopeças e quero agendar uma demonstração rápida.',
-  precoEssencial: '97',
-  precoCompleto: '147'
+  precoMensal: 50,
+  precoAnual: 400,
+  // Demonstração online (modo demo do sistema: login admin / senha admin)
+  linkDemo: 'https://autogestor-demo.vercel.app'
 };
+
+const fmt = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const ANUAL_POR_MES = Math.round((CONFIG.precoAnual / 12) * 100) / 100;
+const ECONOMIA_ANUAL = CONFIG.precoMensal * 12 - CONFIG.precoAnual;
+const MESES_GRATIS = Math.floor(ECONOMIA_ANUAL / CONFIG.precoMensal);
 
 const wppLink = (msg = CONFIG.mensagemPadraoWpp) =>
   `https://wa.me/${CONFIG.whatsappNumero}?text=${encodeURIComponent(msg)}`;
@@ -81,7 +88,7 @@ const RECURSOS = [
     cor: '#38bdf8',
     bg: 'rgba(56, 189, 248, 0.14)',
     titulo: 'Venda de Balcão & Estoque',
-    desc: 'Catálogo inteligente que encontra peças mesmo sem acento ou hífen no código, baixa automática no estoque e controle de encomendas sob medida com margem.'
+    desc: 'Catálogo inteligente que encontra peças mesmo sem acento ou hífen no código, baixa automática no estoque, aviso de estoque mínimo e entrada de nota do fornecedor.'
   },
   {
     icon: Lock,
@@ -118,13 +125,26 @@ const FAQS = [
   },
   {
     q: 'O sistema vem com a marca da minha oficina?',
-    a: 'Sim! Configuramos com o nome da sua oficina/autopeças nas telas, nos cupons 80mm, nas folhas A4, nas imagens de nota e nas mensagens automáticas do WhatsApp.'
+    a: 'Sim! No primeiro acesso você preenche nome, CNPJ, telefone, WhatsApp e endereço da sua oficina/autopeças, e eles aparecem nas telas, nos cupons 80mm, nas folhas A4, nas imagens de nota e nas mensagens do WhatsApp. Dá para mudar quando quiser.'
+  },
+  {
+    q: 'Tem fidelidade ou multa para cancelar?',
+    a: 'No plano mensal não tem fidelidade: cancelou, parou de pagar. No plano anual você paga uma vez por ano com um desconto grande e usa os 12 meses.'
+  },
+  {
+    q: 'Posso testar antes de contratar?',
+    a: `Pode! Abra a demonstração online (usuário admin, senha admin) e mexa à vontade no PC ou no celular. Na demonstração os dados ficam só no seu aparelho.`
+  },
+  {
+    q: 'Tem limite de usuários, carros ou notas?',
+    a: 'Não. Use no PC do balcão e nos celulares da oficina, com quantos carros, clientes, peças e notas precisar, pelo mesmo valor.'
   }
 ];
 
 export default function App() {
   const [abaMock, setAbaMock] = useState('patio'); // 'patio' | 'agenda' | 'notas' | 'pedidos'
   const [faqAberto, setFaqAberto] = useState(0);
+  const [cobranca, setCobranca] = useState('anual'); // 'anual' | 'mensal'
 
   return (
     <div>
@@ -140,7 +160,8 @@ export default function App() {
             <a href="#por-dentro">Ver por dentro</a>
             <a href="#antes-depois">Por que mudar</a>
             <a href="#recursos">Recursos</a>
-            <a href="#planos">Planos</a>
+            <a href="#planos">Preço</a>
+            <a href={CONFIG.linkDemo} target="_blank" rel="noopener noreferrer">Testar grátis</a>
             <a href="#duvidas">Dúvidas</a>
           </nav>
 
@@ -171,16 +192,20 @@ export default function App() {
             <a href={wppLink()} target="_blank" rel="noopener noreferrer" className="btn btn-green" style={{ padding: '0.92rem 1.65rem', fontSize: '1rem' }}>
               <MessageCircle size={19} /> Quero ver funcionando no WhatsApp
             </a>
-            <a href="#por-dentro" className="btn btn-outline" style={{ padding: '0.92rem 1.45rem', fontSize: '1rem' }}>
-              <Play size={17} /> Explorar o sistema abaixo
+            <a href={CONFIG.linkDemo} target="_blank" rel="noopener noreferrer" className="btn btn-outline" style={{ padding: '0.92rem 1.45rem', fontSize: '1rem' }}>
+              <Play size={17} /> Testar a demonstração agora
             </a>
           </div>
+          <p style={{ marginTop: '0.85rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+            Demonstração aberta: entre com usuário <strong>admin</strong> e senha <strong>admin</strong> • Planos a partir de{' '}
+            <strong style={{ color: '#34d399' }}>R$ {fmt(ANUAL_POR_MES)}/mês</strong>
+          </p>
 
           <div className="hero-checks">
             <span><CheckCircle2 size={15} color="#10b981" /> Sem burocracia</span>
             <span><CheckCircle2 size={15} color="#10b981" /> Funciona mesmo sem internet</span>
             <span><CheckCircle2 size={15} color="#10b981" /> Caixa oculto por senha</span>
-            <span><CheckCircle2 size={15} color="#10b981" /> Personalizado com o nome da sua oficina</span>
+            <span><CheckCircle2 size={15} color="#10b981" /> Com o nome e CNPJ da sua oficina nas notas</span>
           </div>
         </div>
       </section>
@@ -350,7 +375,7 @@ export default function App() {
                       </div>
                     </div>
                     <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                      📅 <strong>Calendário mensal completo abaixo</strong> com todos os carros marcados por dia e auto-cadastro automático de cliente e placa.
+                      📅 Além da fila, a agenda tem <strong>calendário mensal</strong> com todos os carros marcados por dia, e cliente e placa já ficam cadastrados sozinhos.
                     </div>
                   </>
                 )}
@@ -490,7 +515,7 @@ export default function App() {
               <span className="badge" style={{ background: 'rgba(239,68,68,0.16)', color: '#f87171', marginBottom: '0.75rem' }}>PASSO 1</span>
               <h3 style={{ marginBottom: '0.4rem' }}>Personalizamos para sua oficina</h3>
               <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-                Colocamos o nome da sua oficina, configuramos seu banco exclusivo na nuvem e liberamos seu acesso no PC e celular.
+                Criamos seu acesso na nuvem, com os dados da sua oficina separados e protegidos. No primeiro login você coloca nome, CNPJ e contato e já está pronto no PC e no celular.
               </p>
             </div>
             <div className="card">
@@ -511,78 +536,110 @@ export default function App() {
         </div>
       </section>
 
-      {/* PLANOS */}
+      {/* PREÇO */}
       <section id="planos" className="section">
         <div className="container">
           <div className="section-head">
-            <span className="section-tag">Investimento</span>
-            <h2>Escolha o plano ideal para o tamanho da sua oficina</h2>
-            <p>Sem fidelidade abusiva e com suporte direto pelo WhatsApp para configurar tudo com você.</p>
+            <span className="section-tag">Preço justo</span>
+            <h2>Um plano só, com tudo incluso</h2>
+            <p>Oficina e autopeças completas, sem taxa de implantação, sem limite de usuários e com suporte direto no WhatsApp.</p>
           </div>
 
-          <div className="grid-2" style={{ maxWidth: '880px', margin: '0 auto' }}>
-            <div className="card pricing-card">
-              <div>
-                <span className="badge" style={{ background: 'rgba(59,130,246,0.16)', color: '#60a5fa', marginBottom: '0.75rem' }}>OFICINA ESSENCIAL</span>
-                <h3 style={{ fontSize: '1.35rem', marginBottom: '0.35rem' }}>Gestão de Oficina</h3>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginBottom: '1.1rem' }}>
-                  Ideal para oficinas mecânicas que querem organizar pátio, agenda, O.S. e contas a receber.
-                </p>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.25rem', marginBottom: '1.25rem' }}>
-                  <span style={{ fontSize: '0.95rem', color: 'var(--text-muted)' }}>R$</span>
-                  <strong style={{ fontSize: '2.75rem', fontWeight: 900 }}>{CONFIG.precoEssencial}</strong>
-                  <span style={{ color: 'var(--text-muted)' }}>/mês</span>
-                </div>
-                <ul className="pricing-list">
-                  <li><CheckCircle2 size={16} color="#10b981" /> Ordens de Serviço + Pátio em tempo real</li>
-                  <li><CheckCircle2 size={16} color="#10b981" /> Agenda com fila "Aguardando lá fora"</li>
-                  <li><CheckCircle2 size={16} color="#10b981" /> Notas em PNG / Cupom 80mm / A4 + Notas Antigas</li>
-                  <li><CheckCircle2 size={16} color="#10b981" /> Lembretes de Revisão no WhatsApp</li>
-                  <li><CheckCircle2 size={16} color="#10b981" /> PC + Celular sincronizados na nuvem</li>
-                </ul>
-              </div>
-              <a
-                href={wppLink(`Olá! Tenho interesse no Plano Oficina Essencial (R$ ${CONFIG.precoEssencial}/mês) do ${CONFIG.marca}.`)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-outline"
-                style={{ width: '100%' }}
-              >
-                Quero este plano <ArrowRight size={16} />
-              </a>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
+            <div role="tablist" aria-label="Forma de pagamento" style={{ display: 'inline-flex', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 999, padding: 4, gap: 4 }}>
+              {[
+                { id: 'anual', label: `Anual (-${Math.round((ECONOMIA_ANUAL / (CONFIG.precoMensal * 12)) * 100)}%)` },
+                { id: 'mensal', label: 'Mensal' }
+              ].map((op) => (
+                <button
+                  key={op.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={cobranca === op.id}
+                  onClick={() => setCobranca(op.id)}
+                  style={{
+                    border: 0,
+                    cursor: 'pointer',
+                    borderRadius: 999,
+                    padding: '0.55rem 1.2rem',
+                    fontWeight: 800,
+                    fontSize: '0.92rem',
+                    color: cobranca === op.id ? '#fff' : 'var(--text-muted)',
+                    background: cobranca === op.id ? (op.id === 'anual' ? '#10b981' : '#ef4444') : 'transparent'
+                  }}
+                >
+                  {op.label}
+                </button>
+              ))}
             </div>
+          </div>
 
-            <div className="card pricing-card featured">
-              <div>
-                <span className="badge" style={{ background: '#ef4444', color: '#fff', marginBottom: '0.75rem' }}>MAIS ESCOLHIDO</span>
-                <h3 style={{ fontSize: '1.35rem', marginBottom: '0.35rem' }}>Oficina + Autopeças Completo</h3>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginBottom: '1.1rem' }}>
-                  Tudo do Essencial + controle completo de autopeças, vendas de balcão, pedidos e encomendas.
-                </p>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.25rem', marginBottom: '1.25rem' }}>
-                  <span style={{ fontSize: '0.95rem', color: 'var(--text-muted)' }}>R$</span>
-                  <strong style={{ fontSize: '2.75rem', fontWeight: 900 }}>{CONFIG.precoCompleto}</strong>
-                  <span style={{ color: 'var(--text-muted)' }}>/mês</span>
-                </div>
-                <ul className="pricing-list">
-                  <li><CheckCircle2 size={16} color="#10b981" /> <strong>Tudo do plano Oficina Essencial</strong></li>
-                  <li><CheckCircle2 size={16} color="#10b981" /> Catálogo de Peças com busca inteligente e baixa automática</li>
-                  <li><CheckCircle2 size={16} color="#10b981" /> Venda de Balcão com recibo instantâneo</li>
-                  <li><CheckCircle2 size={16} color="#10b981" /> Pedidos & Cotações direto no WhatsApp dos fornecedores</li>
-                  <li><CheckCircle2 size={16} color="#10b981" /> Controle de Encomendas (Mercado Livre / sob medida) com margem</li>
-                  <li><CheckCircle2 size={16} color="#10b981" /> Personalização com a marca da sua oficina + suporte prioritário</li>
-                </ul>
-              </div>
-              <a
-                href={wppLink(`Olá! Quero conhecer o Plano Completo (R$ ${CONFIG.precoCompleto}/mês) do ${CONFIG.marca} para minha oficina/autopeças!`)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-red"
-                style={{ width: '100%' }}
-              >
-                Agendar Demonstração Gratuita <ArrowRight size={16} />
-              </a>
+          <div className="card pricing-card featured" style={{ maxWidth: 560, margin: '0 auto' }}>
+            <div>
+              <span className="badge" style={{ background: cobranca === 'anual' ? '#10b981' : '#ef4444', color: '#fff', marginBottom: '0.75rem' }}>
+                {cobranca === 'anual' ? `MAIS VANTAJOSO • ${MESES_GRATIS} MESES GRÁTIS` : 'SEM FIDELIDADE'}
+              </span>
+              <h3 style={{ fontSize: '1.4rem', marginBottom: '0.35rem' }}>{CONFIG.marca} Completo</h3>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.1rem' }}>
+                Oficina mecânica + autopeças: pátio, O.S., agenda, notas, contas a receber, estoque, balcão, pedidos e revisões.
+              </p>
+
+              {cobranca === 'anual' ? (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.3rem' }}>
+                    <span style={{ fontSize: '0.95rem', color: 'var(--text-muted)' }}>R$</span>
+                    <strong style={{ fontSize: '3rem', fontWeight: 900 }}>{fmt(CONFIG.precoAnual)}</strong>
+                    <span style={{ color: 'var(--text-muted)' }}>/ano</span>
+                  </div>
+                  <div style={{ fontSize: '0.92rem', marginBottom: '1.25rem' }}>
+                    Sai por <strong style={{ color: '#34d399' }}>R$ {fmt(ANUAL_POR_MES)}/mês</strong>{' '}
+                    <span style={{ color: 'var(--text-muted)' }}>
+                      • de <s>R$ {fmt(CONFIG.precoMensal * 12)}</s> você economiza <strong style={{ color: '#34d399' }}>R$ {fmt(ECONOMIA_ANUAL)}</strong>
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.3rem' }}>
+                    <span style={{ fontSize: '0.95rem', color: 'var(--text-muted)' }}>R$</span>
+                    <strong style={{ fontSize: '3rem', fontWeight: 900 }}>{fmt(CONFIG.precoMensal)}</strong>
+                    <span style={{ color: 'var(--text-muted)' }}>/mês</span>
+                  </div>
+                  <div style={{ fontSize: '0.92rem', marginBottom: '1.25rem', color: 'var(--text-muted)' }}>
+                    Menos de <strong style={{ color: '#fff' }}>R$ {fmt(Math.ceil((CONFIG.precoMensal / 30) * 100) / 100)} por dia</strong>. Cancele quando quiser.
+                  </div>
+                </>
+              )}
+
+              <ul className="pricing-list">
+                <li><CheckCircle2 size={16} color="#10b981" style={{ flexShrink: 0, marginTop: 3 }} /> Pátio em tempo real + Ordens de Serviço</li>
+                <li><CheckCircle2 size={16} color="#10b981" style={{ flexShrink: 0, marginTop: 3 }} /> Agenda com fila "Aguardando lá fora"</li>
+                <li><CheckCircle2 size={16} color="#10b981" style={{ flexShrink: 0, marginTop: 3 }} /> Notas em PNG, cupom 80mm e A4 + notas antigas do caderno</li>
+                <li><CheckCircle2 size={16} color="#10b981" style={{ flexShrink: 0, marginTop: 3 }} /> Contas a receber com baixa parcial e lista de quem deve</li>
+                <li><CheckCircle2 size={16} color="#10b981" style={{ flexShrink: 0, marginTop: 3 }} /> Catálogo de peças, estoque e venda de balcão</li>
+                <li><CheckCircle2 size={16} color="#10b981" style={{ flexShrink: 0, marginTop: 3 }} /> Pedidos e cotações no WhatsApp do fornecedor</li>
+                <li><CheckCircle2 size={16} color="#10b981" style={{ flexShrink: 0, marginTop: 3 }} /> Lembretes de troca de óleo e correia no WhatsApp</li>
+                <li><CheckCircle2 size={16} color="#10b981" style={{ flexShrink: 0, marginTop: 3 }} /> PC + celulares sincronizados, funciona sem internet</li>
+                <li><CheckCircle2 size={16} color="#10b981" style={{ flexShrink: 0, marginTop: 3 }} /> Nome, CNPJ e contato da sua oficina nas notas</li>
+                <li><CheckCircle2 size={16} color="#10b981" style={{ flexShrink: 0, marginTop: 3 }} /> Usuários ilimitados e suporte no WhatsApp</li>
+              </ul>
             </div>
+            <a
+              href={wppLink(
+                cobranca === 'anual'
+                  ? `Olá! Quero assinar o ${CONFIG.marca} no plano ANUAL (R$ ${fmt(CONFIG.precoAnual)}/ano).`
+                  : `Olá! Quero assinar o ${CONFIG.marca} no plano MENSAL (R$ ${fmt(CONFIG.precoMensal)}/mês).`
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`btn ${cobranca === 'anual' ? 'btn-green' : 'btn-red'}`}
+              style={{ width: '100%' }}
+            >
+              <MessageCircle size={17} /> Quero assinar {cobranca === 'anual' ? 'o anual' : 'o mensal'} <ArrowRight size={16} />
+            </a>
+            <a href={CONFIG.linkDemo} target="_blank" rel="noopener noreferrer" style={{ display: 'block', textAlign: 'center', marginTop: '0.75rem', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
+              Ainda em dúvida? <span style={{ color: '#60a5fa', fontWeight: 700 }}>Teste a demonstração grátis</span>
+            </a>
           </div>
         </div>
       </section>
@@ -640,11 +697,16 @@ export default function App() {
               Quer ver o {CONFIG.marca} funcionando ao vivo?
             </h2>
             <p style={{ color: '#cbd5e1', maxWidth: '580px', margin: '0 auto 1.75rem' }}>
-              Chame no WhatsApp agora e veja em 5 minutos como sua oficina pode sair do papel e trabalhar com controle total no PC e no celular.
+              Teste agora a demonstração ou chame no WhatsApp: em 5 minutos você vê como sua oficina sai do papel por R$ {fmt(ANUAL_POR_MES)}/mês.
             </p>
-            <a href={wppLink()} target="_blank" rel="noopener noreferrer" className="btn btn-green" style={{ padding: '0.95rem 1.8rem', fontSize: '1rem' }}>
-              <MessageCircle size={19} /> Falar no WhatsApp Agora
-            </a>
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <a href={wppLink()} target="_blank" rel="noopener noreferrer" className="btn btn-green" style={{ padding: '0.95rem 1.8rem', fontSize: '1rem' }}>
+                <MessageCircle size={19} /> Falar no WhatsApp Agora
+              </a>
+              <a href={CONFIG.linkDemo} target="_blank" rel="noopener noreferrer" className="btn btn-outline" style={{ padding: '0.95rem 1.6rem', fontSize: '1rem' }}>
+                <Play size={17} /> Testar a demonstração
+              </a>
+            </div>
           </div>
         </div>
       </section>

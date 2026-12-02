@@ -8,7 +8,7 @@
 
 > "Você controla hoje os carros no pátio, as peças que saem, os pedidos pro fornecedor e quem está devendo nota no caderno ou em planilha?
 > Eu desenvolvi um sistema feito **na prática dentro de oficina mecânica e autopeças**, sem burocracia: você digita a placa e já abre a O.S., controla quem chegou e está **aguardando lá fora** quando o pátio lota, manda a nota pronta em imagem no WhatsApp do cliente, faz cotação com fornecedor em 1 clique e ainda recebe aviso automático quando está na hora do cliente voltar pra trocar óleo.
-> Funciona no **PC do balcão e no celular ao mesmo tempo**, com nuvem e até se a internet cair. Quer ver funcionando em 3 minutos?"
+> Funciona no **PC do balcão e no celular ao mesmo tempo**, com nuvem e até se a internet cair, por R$ 50 por mês. Quer ver funcionando em 3 minutos?"
 
 ---
 
@@ -28,7 +28,10 @@ Eu trabalho com um sistema feito sob medida para a rotina real de oficina — be
 ✅ Lembrete automático de troca de óleo e correia pra trazer cliente de volta
 ✅ Funciona no PC e no celular sincronizado (com caixa protegido por senha)
 
-Se quiser, te mando um vídeo rápido ou faço uma demonstração de 5 minutos sem compromisso. Faz sentido pra vocês?
+Custa R$ 50/mês (ou R$ 400 no ano, sai R$ 33/mês).
+Dá pra testar agora no celular: autogestor-demo.vercel.app (usuário admin, senha admin).
+
+Se quiser, faço uma demonstração de 5 minutos sem compromisso. Faz sentido pra vocês?
 ```
 
 ---
@@ -52,7 +55,9 @@ Se quiser, te mando um vídeo rápido ou faço uma demonstração de 5 minutos s
 - **"Já tenho um monte de notas antigas no caderno."**
   → *Resposta:* "O sistema tem um botão de **Nota Antiga / Rápida** onde você lança o cliente, a data antiga e o valor direto, sem precisar cadastrar carro nem mexer no estoque."
 - **"Fica caro?"**
-  → *Resposta:* "Uma única nota antiga que você deixa de esquecer de cobrar, ou 2 clientes que voltam pra trocar óleo pelo lembrete do WhatsApp, já pagam o sistema no mês inteiro."
+  → *Resposta:* "É R$ 50 por mês, ou R$ 400 no ano (sai R$ 33 por mês, 4 meses de graça). Uma única nota antiga que você deixa de esquecer de cobrar, ou 1 cliente que volta pra trocar óleo pelo lembrete do WhatsApp, já paga o mês inteiro."
+- **"Quero ver antes."**
+  → *Resposta:* "Abre aqui no seu celular: autogestor-demo.vercel.app — usuário admin, senha admin. Mexe à vontade, é uma demonstração."
 
 ---
 
