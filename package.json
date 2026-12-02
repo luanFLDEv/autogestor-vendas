@@ -1,0 +1,24 @@
+{
+  "name": "autogestor-vendas",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Pagina de vendas do sistema de gestao para oficinas mecanicas e autopecas",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5174",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "lucide-react": "^0.344.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.1",
+    "vite": "^5.4.1"
+  },
+  "allowScripts": {
+    "esbuild@0.21.5": true
+  }
+}
