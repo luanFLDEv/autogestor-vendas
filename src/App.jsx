@@ -1,139 +1,185 @@
-import React, { useState } from 'react';
-import { MessageCircle, Check, Play, Mail, Smartphone, WifiOff, Lock } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  MessageCircle, Check, Play, Mail, WifiOff, Lock, CarFront, HandCoins, PackageX,
+  FileX2, Droplet, Users, ShoppingCart, ClipboardList, CalendarClock, Bell, Truck, Gauge, FileText, ChevronDown
+} from 'lucide-react';
+import { eventoPixel, iniciarPixel, observarUmaVez } from './pixel.js';
 
 // =========================================================================
-// CONFIGURAÇÕES RÁPIDAS (nome, contato e preços)
+// CONFIGURAÇÕES (mude aqui: contato, preços, links e pendências)
 // =========================================================================
 const CONFIG = {
   marca: 'AutoGestor',
   whatsappNumero: '5577999695024',
   whatsappExibicao: '(77) 99969-5024',
   email: 'luanfelipepf@gmail.com',
-  mensagemPadraoWpp: 'Olá! Vi a página do AutoGestor e quero saber mais para a minha oficina.',
+  msgWhatsapp: 'Olá! Vi o anúncio do AutoGestor e quero saber mais.',
+
   precoMensal: 50,
   precoAnual: 400,
-  // Demonstração online (modo demo do sistema: usuário admin / senha admin)
-  linkDemo: 'https://autogestor-demo.vercel.app'
+  diasTeste: 7,
+  // Opcionais da oferta: deixe null para esconder (use só se for verdade!)
+  parcelasAnual: null,          // ex.: { vezes: 12, valor: '39,96' }
+  lancamentoAte: null,          // ex.: '31/01/2027'  -> "Preço de lançamento válido até 31/01/2027"
+
+  // Endereço do sistema (versão online com banco). Vazio = o teste grátis é pedido pelo WhatsApp.
+  linkApp: '',                  // ex.: 'https://app.autogestor.com.br'
+  linkDemo: 'https://autogestor-demo.vercel.app',
+  videoDemo: '',                // ex.: '/video/os-whatsapp.mp4' (vídeo 2, sem som)
+
+  // Rodapé (a Meta pede nome/CNPJ e as políticas publicadas)
+  responsavel: '',              // ex.: nome completo ou razão social
+  documento: '',                // ex.: 'CNPJ 00.000.000/0001-00'
+
+  // Pixel da Meta: coloque o ID para ligar PageView, ViewContent e Lead
+  metaPixelId: ''
 };
 
 const fmt = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
-const ANUAL_POR_MES = Math.round((CONFIG.precoAnual / 12) * 100) / 100;
-const ECONOMIA_ANUAL = CONFIG.precoMensal * 12 - CONFIG.precoAnual;
-const MESES_GRATIS = Math.floor(ECONOMIA_ANUAL / CONFIG.precoMensal);
-const DESCONTO_PCT = Math.round((ECONOMIA_ANUAL / (CONFIG.precoMensal * 12)) * 100);
+const ANUAL_MES = '33,33';
+const ECONOMIA = CONFIG.precoMensal * 12 - CONFIG.precoAnual;
 
-const wppLink = (msg = CONFIG.mensagemPadraoWpp) =>
-  `https://wa.me/${CONFIG.whatsappNumero}?text=${encodeURIComponent(msg)}`;
+const wppLink = (msg = CONFIG.msgWhatsapp) => `https://wa.me/${CONFIG.whatsappNumero}?text=${encodeURIComponent(msg)}`;
 
-const DIA = [
-  {
-    hora: '7h40',
-    titulo: 'Chegou carro e o pátio está cheio',
-    texto: 'Anote na fila "Aguardando lá fora": nome, placa e o que o cliente pediu. Abriu vaga, vira O.S. com um toque, sem digitar de novo.',
-    img: { src: '/img/agenda.webp', alt: 'Tela da agenda com a fila de carros aguardando lá fora', w: 2560, h: 925 }
-  },
-  {
-    hora: '8h30',
-    titulo: 'O.S. aberta pela placa',
-    texto: 'Digitou a placa, o sistema acha o carro e o dono. Cliente novo fica cadastrado sozinho para a próxima vez.'
-  },
-  {
-    hora: '11h00',
-    titulo: 'O pátio inteiro numa tela',
-    texto: 'Quem está aguardando, em serviço ou pronto, há quanto tempo e quanto tem de serviço parado no pátio.',
-    img: { src: '/img/patio.webp', alt: 'Painel do pátio com três carros, cada um com status, defeito e valor', w: 2560, h: 980 }
-  },
-  {
-    hora: '14h00',
-    titulo: 'Faltou peça',
-    texto: 'Monte o pedido pelo código, mande a cotação no WhatsApp do vendedor e dê entrada no estoque quando a peça chegar.'
-  },
-  {
-    hora: '16h20',
-    titulo: 'Serviço pronto',
-    texto: 'Avise o cliente no WhatsApp e mande a nota com o nome e o CNPJ da sua oficina: imagem, cupom 80 mm ou folha A4.'
-  },
-  {
-    hora: '18h00',
-    titulo: 'Fechamento do dia',
-    texto: 'Quem pagou metade fica com o saldo anotado. A lista de quem está devendo está a um toque, e o caixa só abre com a sua senha.'
-  },
-  {
-    hora: '3 meses depois',
-    titulo: 'O cliente volta',
-    texto: 'O sistema avisa que está na hora da troca de óleo ou da correia e abre o WhatsApp com a mensagem pronta.'
+// Repassa os parâmetros do anúncio (utm_*, fbclid) para o sistema, para medir de onde veio o teste
+const paramsCampanha = () => {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    const out = new URLSearchParams();
+    q.forEach((v, k) => { if (k.startsWith('utm_') || k === 'fbclid') out.set(k, v); });
+    return out;
+  } catch { return new URLSearchParams(); }
+};
+
+const linkTeste = (plano) => {
+  if (!CONFIG.linkApp) {
+    return wppLink(`Olá! Quero testar o AutoGestor grátis por ${CONFIG.diasTeste} dias${plano ? ` (tenho interesse no plano ${plano})` : ''}. Nome da oficina: `);
   }
+  const p = paramsCampanha();
+  p.set('cadastro', '1');
+  if (plano) p.set('plano', plano);
+  return `${CONFIG.linkApp.replace(/\/$/, '')}/?${p.toString()}`;
+};
+
+const clicouTeste = (origem) => eventoPixel('Lead', { content_name: `teste_gratis_${origem}`, currency: 'BRL', value: 0 });
+const clicouWpp = (origem) => eventoPixel('Lead', { content_name: `whatsapp_${origem}`, currency: 'BRL', value: 0 });
+
+// =========================================================================
+// CONTEÚDO (mesmas palavras dos 5 anúncios)
+// =========================================================================
+const DORES = [
+  { icon: CarFront, t: 'Carro esquecido no pátio, sem saber o que falta fazer' },
+  { icon: HandCoins, t: 'Cliente que não pagou e você nem lembra quanto deve' },
+  { icon: PackageX, t: 'Peça que acabou bem na hora do serviço' },
+  { icon: FileX2, t: 'O.S. em papel que some, rasga ou ninguém entende a letra' },
+  { icon: Droplet, t: 'Cliente que fez a troca de óleo no concorrente porque ninguém avisou' }
 ];
 
-const CADERNO = [
-  ['Nota antiga perdida no meio das folhas', 'Lista de quem deve, com pagamento parcial e data'],
-  ['Carro lá fora e ninguém lembra a ordem', 'Fila de chegada com o pedido de cada cliente'],
-  ['Cliente some depois da troca de óleo', 'Lembrete no WhatsApp na data certa'],
-  ['Peça acaba e só descobre com o carro aberto', 'Aviso de estoque mínimo e pedido ao fornecedor'],
-  ['Faturamento à vista de quem passa no balcão', 'Caixa escondido, abre só com senha']
+const PASSOS = [
+  { t: 'Chegou um carro?', d: 'Um toque e a O.S. está aberta, com placa, cliente e defeito.' },
+  { t: 'Lance peças e mão de obra', d: 'O estoque baixa sozinho e o valor vai somando.' },
+  { t: 'Terminou?', d: 'A nota sai pronta em imagem, cupom 80 mm, folha A4 ou direto no WhatsApp do cliente.' }
 ];
 
-const FAQS = [
-  {
-    q: 'Preciso instalar algum programa?',
-    a: 'Não. Abre no navegador do computador e do celular, e dá para colocar um atalho na tela como se fosse aplicativo.'
-  },
-  {
-    q: 'E se a internet da oficina cair?',
-    a: 'Você continua trabalhando. Tudo fica guardado no aparelho e vai para a nuvem sozinho quando a internet voltar.'
-  },
-  {
-    q: 'Tenho um monte de nota antiga no caderno. Consigo passar?',
-    a: 'Consegue. Tem um botão de nota antiga: você lança o cliente, a data e o valor, sem precisar de placa e sem mexer no estoque.'
-  },
-  {
-    q: 'A nota sai com o nome da minha oficina?',
-    a: 'Sai. No primeiro acesso você preenche nome, CNPJ, telefone, WhatsApp e endereço. Eles aparecem na nota, no cupom, na imagem e nas mensagens.'
-  },
-  {
-    q: 'Tem fidelidade ou multa para cancelar?',
-    a: 'No mensal não tem fidelidade: parou de pagar, encerra. No anual você paga uma vez e usa os 12 meses com desconto.'
-  },
-  {
-    q: 'Tem limite de usuários, carros ou notas?',
-    a: 'Não. PC do balcão e celulares da oficina, com quantos carros, clientes, peças e notas precisar, pelo mesmo valor.'
-  },
-  {
-    q: 'Meus dados ficam seguros?',
-    a: 'Ficam na nuvem, separados dos dados de outras oficinas, com cópia de segurança diária. Se um dia atrasar o pagamento, nada é apagado: volta tudo quando regularizar.'
+const FUNCOES = [
+  { img: 'patio', icon: Gauge, t: 'Pátio ao vivo', d: 'Quem está aguardando, em serviço e pronto para entrega, com o total no pátio.' },
+  { img: 'os', icon: ClipboardList, t: 'Ordens de serviço', d: 'Peças, mão de obra, desconto e forma de pagamento numa tela só.' },
+  { img: 'nota', icon: FileText, t: 'Notas e cobrança', d: 'Imagem, cupom 80 mm, folha A4 e envio no WhatsApp, com o nome da sua oficina.' },
+  { img: 'fiado', icon: HandCoins, t: 'Contas a receber / fiado', d: 'Extrato por cliente, nota mais antiga em aberto e cobrança com um toque.' },
+  { img: 'estoque', icon: PackageX, t: 'Estoque com alerta de mínimo', d: 'Avisa antes de a peça acabar.' },
+  { img: 'pedidos', icon: Truck, t: 'Pedidos e cotação para fornecedores', d: 'Monte a lista e mande pelo WhatsApp do vendedor.' },
+  { img: 'agenda', icon: CalendarClock, t: 'Agenda', d: 'Com a fila de quem está "aguardando lá fora".' },
+  { img: 'revisoes', icon: Bell, t: 'Revisões', d: 'Lembra quando o cliente precisa voltar (óleo, correia, freios) e manda o aviso pronto no WhatsApp.' }
+];
+
+const EXTRAS = [
+  { icon: ShoppingCart, t: 'Venda de balcão', d: 'Para a autopeças: carrinho, baixa no estoque e histórico.' },
+  { icon: Lock, t: 'Caixa protegido por senha', d: 'Só o dono vê o faturamento.' },
+  { icon: WifiOff, t: 'Celular e PC, até sem internet', d: 'Sincroniza sozinho quando a conexão volta.' },
+  { icon: Users, t: 'Funcionários', d: 'Cada um com seu login, na mesma empresa.' }
+];
+
+const FAQ = [
+  { q: 'Quanto custa?', a: `R$ ${fmt(CONFIG.precoMensal)} por mês, ou R$ ${fmt(CONFIG.precoAnual)} por ano na oferta de lançamento (R$ ${ANUAL_MES} por mês). Antes, ${CONFIG.diasTeste} dias grátis sem cartão.` },
+  { q: 'Preciso de computador?', a: 'Não. Funciona no celular e no PC, pelo navegador. Não precisa instalar nada.' },
+  { q: 'E se a internet cair?', a: 'Continua funcionando e sincroniza sozinho quando a internet volta.' },
+  { q: 'É difícil de usar?', a: 'Botões grandes e diretos: chegou carro, abrir O.S., finalizar venda. O funcionário aprende no primeiro dia.' },
+  { q: 'Meus dados ficam seguros?', a: 'Cada oficina só enxerga os próprios dados, guardados na nuvem com cópia diária. O caixa tem senha.' },
+  { q: 'Funciona para autopeças também?', a: 'Sim: venda de balcão, estoque com alerta de mínimo e pedidos a fornecedores.' },
+  { q: 'Posso colocar meus funcionários?', a: 'Sim, cada um com seu login, todos na mesma empresa.' },
+  { q: 'Como faço para cancelar?', a: 'Pelo WhatsApp, sem multa.' },
+  { q: 'Emite nota fiscal eletrônica (NF-e/NFC-e)?', a: 'Não. O AutoGestor gera nota de cobrança e recibo (imagem, cupom 80 mm, A4 e WhatsApp) com os dados da sua oficina. A nota fiscal eletrônica continua sendo emitida pelo sistema que você já usa para isso.' }
+];
+
+// =========================================================================
+// PEÇAS VISUAIS
+// =========================================================================
+function Celular({ img, alt, prioridade = false, className = '', ampliar = false }) {
+  if (img === 'nota') {
+    // A nota real gerada pelo sistema, do jeito que o cliente recebe no WhatsApp
+    return (
+      <div className={`celular celular-wpp ${className}`}>
+        <div className="celular-tela">
+          <div className="wpp-topo" aria-hidden="true"><span className="wpp-avatar">J</span><span><b>João Pereira</b><small>online</small></span></div>
+          <div className="wpp-conversa">
+            <figure className="wpp-balao">
+              <img src="/img/nota.webp" alt={alt} width="760" height="661" loading="lazy" decoding="async" />
+              <figcaption>Nota da O.S. 0002, total R$ 239,80. Obrigado pela preferência!<span className="wpp-hora">16:21 ✓✓</span></figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    );
   }
-];
-
-const RECURSOS = [
-  'Pátio em tempo real e ordens de serviço',
-  'Agenda com fila de quem está aguardando lá fora',
-  'Nota em imagem, cupom 80 mm e A4, com seu CNPJ',
-  'Notas antigas do caderno e pagamento parcial',
-  'Peças, estoque e venda de balcão',
-  'Pedidos e cotações no WhatsApp do fornecedor',
-  'Lembrete de troca de óleo e correia',
-  'PC e celulares juntos, funciona sem internet',
-  'Usuários ilimitados e suporte no WhatsApp'
-];
-
-function BotaoWpp({ msg, children, className = '' }) {
+  const imagem = (
+    <img
+      src={`/img/tel/${img}-390.webp`}
+      srcSet={`/img/tel/${img}-390.webp 390w, /img/tel/${img}.webp 780w`}
+      sizes="(max-width: 640px) 45vw, 300px"
+      alt={alt}
+      width="390"
+      height="844"
+      loading={prioridade ? 'eager' : 'lazy'}
+      fetchpriority={prioridade ? 'high' : undefined}
+      decoding="async"
+    />
+  );
   return (
-    <a href={wppLink(msg)} target="_blank" rel="noopener noreferrer" className={`btn btn-wpp ${className}`}>
-      <MessageCircle size={19} aria-hidden="true" /> {children}
+    <div className={`celular ${className}`}>
+      <div className="celular-tela">
+        {ampliar ? <a href={`/img/tel/${img}.webp`} target="_blank" rel="noopener noreferrer" aria-label={`Ampliar: ${alt}`}>{imagem}</a> : imagem}
+      </div>
+    </div>
+  );
+}
+
+function BotaoTeste({ origem, plano, children, className = '' }) {
+  return (
+    <a href={linkTeste(plano)} target={CONFIG.linkApp ? undefined : '_blank'} rel="noopener noreferrer"
+      className={`btn btn-vermelho ${className}`} onClick={() => clicouTeste(origem)}>
+      {children || `Testar grátis por ${CONFIG.diasTeste} dias`}
     </a>
   );
 }
 
-function BotaoDemo({ children = 'Testar a demonstração', className = '' }) {
+function Confianca({ itens, centro }) {
   return (
-    <a href={CONFIG.linkDemo} target="_blank" rel="noopener noreferrer" className={`btn btn-amarelo ${className}`}>
-      <Play size={18} aria-hidden="true" /> {children}
-    </a>
+    <ul className={`confianca ${centro ? 'centro' : ''}`}>
+      {itens.map((t) => <li key={t}><Check size={16} aria-hidden="true" /> {t}</li>)}
+    </ul>
   );
 }
 
+// =========================================================================
+// PÁGINA
+// =========================================================================
 export default function App() {
-  const [cobranca, setCobranca] = useState('anual');
+  const [faqAberta, setFaqAberta] = useState(0);
+
+  useEffect(() => {
+    iniciarPixel(CONFIG.metaPixelId);
+    return observarUmaVez('oferta', () => eventoPixel('ViewContent', { content_name: 'oferta_precos', currency: 'BRL', value: CONFIG.precoAnual }));
+  }, []);
 
   return (
     <>
@@ -141,214 +187,213 @@ export default function App() {
 
       <header className="topo">
         <div className="largura topo-linha">
-          <a href="#inicio" className="marca" aria-label={`${CONFIG.marca}, início`}>
-            <span className="marca-selo" aria-hidden="true">A</span>
-            {CONFIG.marca}
-          </a>
-          <nav className="topo-nav" aria-label="Seções">
-            <a href="#dia">Como funciona</a>
-            <a href="#preco">Preço</a>
-            <a href="#duvidas">Dúvidas</a>
-          </nav>
-          <a href={CONFIG.linkDemo} target="_blank" rel="noopener noreferrer" className="topo-demo">Testar grátis</a>
+          <a href="#inicio" className="marca"><span className="marca-icone" aria-hidden="true">A</span>{CONFIG.marca}</a>
+          <BotaoTeste origem="topo" className="btn-pequeno">Testar grátis</BotaoTeste>
         </div>
       </header>
 
       <main id="conteudo">
-        {/* ===== Abertura ===== */}
+        {/* 1. TOPO */}
         <section id="inicio" className="abertura">
           <div className="largura abertura-grade">
             <div className="abertura-texto">
-              <p className="abertura-para">Para oficina mecânica e autopeças</p>
-              <h1>O caderno da oficina, agora no celular.</h1>
-              <p className="abertura-sub">
-                Abra a O.S. pela placa, saiba quem está devendo e mande a nota no WhatsApp do cliente.
-                No PC do balcão e no celular ao mesmo tempo, até sem internet.
-              </p>
-              <div className="acoes">
-                <BotaoDemo />
-                <BotaoWpp>Falar no WhatsApp</BotaoWpp>
-              </div>
-              <p className="abertura-nota">
-                Na demonstração entre com usuário <b>admin</b> e senha <b>admin</b>.<br />
-                R$ {fmt(CONFIG.precoMensal)} por mês, ou R$ {fmt(CONFIG.precoAnual)} por ano.
-              </p>
+              <h1>Sua oficina ainda roda no caderninho?</h1>
+              <p className="abertura-sub">Pátio, ordens de serviço, estoque, fiado e revisões no celular e no PC. Até sem internet.</p>
+              <BotaoTeste origem="hero" className="btn-grande" />
+              <p className="faixa-lancamento">🔥 Lançamento: plano anual por <strong>R$ {fmt(CONFIG.precoAnual)}</strong> (R$ 33/mês)</p>
+              <Confianca itens={['Sem instalar nada', 'Funciona no celular e no PC', 'Cancele quando quiser']} />
             </div>
-
-            <figure className="papel-cena" aria-label="Nota gerada pelo sistema e enviada no WhatsApp">
-              <div className="papel">
-                <img src="/img/nota.webp" width="760" height="661" alt="Nota da ordem de serviço 0002 da Oficina Boa Viagem: pastilha de freio, filtro de óleo e troca de óleo, total R$ 239,80" />
-                <span className="papel-picote" aria-hidden="true" />
-              </div>
-              <div className="balao" aria-hidden="true">
-                <span className="balao-nome">Para: João Pereira</span>
-                <span>Nota da O.S. 0002</span>
-                <span>Strada, placa JKL9A12</span>
-                <strong>Total R$ 239,80</strong>
-                <span className="balao-hora">16:21 ✓✓</span>
-              </div>
-              <figcaption>Nota de verdade, gerada pelo sistema com os dados da oficina.</figcaption>
-            </figure>
+            <div className="abertura-midia">
+              <Celular img="patio" prioridade alt="Celular mostrando o pátio da oficina: 4 veículos, 1 aguardando, 2 em serviço, 1 pronto, total no pátio R$ 659,80" />
+            </div>
           </div>
         </section>
 
-        {/* ===== Um dia na oficina ===== */}
-        <section id="dia" className="dia">
+        {/* 2. DORES */}
+        <section className="secao dores">
           <div className="largura">
-            <h2>Um dia na oficina com o {CONFIG.marca}</h2>
-            <ol className="linha-tempo">
-              {DIA.map((p) => (
-                <li key={p.hora} className={p.img ? 'com-imagem' : ''}>
-                  <span className="hora">{p.hora}</span>
-                  <div className="passo">
-                    <h3>{p.titulo}</h3>
-                    <p>{p.texto}</p>
-                    {p.img && (
-                      <div className="tela">
-                        <img src={p.img.src} alt={p.img.alt} width={p.img.w} height={p.img.h} loading="lazy" />
-                      </div>
-                    )}
-                  </div>
-                </li>
+            <h2>Se você se identifica com isso…</h2>
+            <ul className="dores-lista">
+              {DORES.map(({ icon: Icon, t }) => (
+                <li key={t}><Icon size={24} aria-hidden="true" /><span>{t}</span></li>
               ))}
-            </ol>
-            <div className="dia-fim">
-              <BotaoDemo>Ver isso funcionando agora</BotaoDemo>
-            </div>
-          </div>
-        </section>
-
-        {/* ===== Caderno x AutoGestor ===== */}
-        <section className="comparar" aria-labelledby="comparar-titulo">
-          <div className="largura">
-            <h2 id="comparar-titulo">O que muda em relação ao caderno</h2>
-            <div className="comparar-grade">
-              <div className="caderno">
-                <h3>No caderno</h3>
-                <ul>
-                  {CADERNO.map(([antes]) => <li key={antes}>{antes}</li>)}
-                </ul>
-              </div>
-              <div className="sistema">
-                <h3>No {CONFIG.marca}</h3>
-                <ul>
-                  {CADERNO.map(([, depois]) => (
-                    <li key={depois}><Check size={18} aria-hidden="true" /> {depois}</li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-            <ul className="garantias">
-              <li><Smartphone size={20} aria-hidden="true" /> PC e celular juntos, sem instalar nada</li>
-              <li><WifiOff size={20} aria-hidden="true" /> Continua funcionando se a internet cair</li>
-              <li><Lock size={20} aria-hidden="true" /> Dados da sua oficina separados e com cópia diária</li>
             </ul>
           </div>
         </section>
 
-        {/* ===== Preço ===== */}
-        <section id="preco" className="preco">
-          <div className="largura preco-grade">
-            <div className="preco-texto">
-              <h2>Um preço, tudo incluso</h2>
-              <p>
-                Sem taxa de implantação e sem cobrar por usuário. Uma nota antiga que você deixa de esquecer
-                de cobrar já paga o mês.
-              </p>
-              <ul className="preco-lista">
-                {RECURSOS.map((r) => <li key={r}><Check size={18} aria-hidden="true" /> {r}</li>)}
+        {/* 3. APRESENTAÇÃO */}
+        <section className="secao apresentacao">
+          <div className="largura apresentacao-grade">
+            <div>
+              <h2>Conheça o {CONFIG.marca}</h2>
+              <p className="lead">O sistema feito para o dia a dia da oficina mecânica e autopeças. Do carro chegar até a nota no WhatsApp do cliente.</p>
+            </div>
+            {CONFIG.videoDemo ? (
+              <div className="video-moldura">
+                <video src={CONFIG.videoDemo} autoPlay muted loop playsInline preload="metadata" aria-label="Demonstração: da O.S. até a nota no WhatsApp" />
+              </div>
+            ) : (
+              <div className="dupla">
+                <Celular img="os" alt="Ordem de serviço do Strada com pastilha de freio, filtro de óleo e troca de óleo, total R$ 239,80" />
+                <Celular img="nota" alt="Nota da O.S. 0002 com o nome, CNPJ e WhatsApp da oficina, total R$ 239,80" />
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* 4. COMO FUNCIONA */}
+        <section id="como-funciona" className="secao passos">
+          <div className="largura">
+            <h2>Como funciona em 3 passos</h2>
+            <ol className="passos-lista">
+              {PASSOS.map((p, i) => (
+                <li key={p.t}>
+                  <span className="passo-num" aria-hidden="true">{i + 1}</span>
+                  <h3>{p.t}</h3>
+                  <p>{p.d}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* 5. FUNCIONALIDADES */}
+        <section id="funcoes" className="secao funcoes">
+          <div className="largura">
+            <h2>Tudo o que a oficina precisa, num lugar só</h2>
+            <p className="lead">Telas reais do sistema.</p>
+            <div className="funcoes-grade">
+              {FUNCOES.map(({ img, icon: Icon, t, d }) => (
+                <article key={t} className="funcao">
+                  <Celular img={img} ampliar alt={`Tela do AutoGestor: ${t}`} />
+                  <div className="funcao-texto">
+                    <h3><Icon size={20} aria-hidden="true" /> {t}</h3>
+                    <p>{d}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+            <ul className="extras">
+              {EXTRAS.map(({ icon: Icon, t, d }) => (
+                <li key={t}><Icon size={22} aria-hidden="true" /><div><strong>{t}</strong><span>{d}</span></div></li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* 6. PALMA DA MÃO */}
+        <section className="secao palma">
+          <div className="largura palma-grade">
+            <Celular img="caixa" alt="Painel no celular com o caixa protegido por senha e o alerta de peças em estoque crítico" />
+            <div>
+              <h2>A sua oficina na palma da mão</h2>
+              <p className="lead">Veja o pátio, o que tem para receber, quem vem amanhã e o que precisa pedir, de onde você estiver.</p>
+              <ul className="palma-lista">
+                <li><Gauge size={20} aria-hidden="true" /> Carros no pátio e total em serviço</li>
+                <li><HandCoins size={20} aria-hidden="true" /> Quanto tem para receber</li>
+                <li><CalendarClock size={20} aria-hidden="true" /> Quem está agendado</li>
+                <li><Truck size={20} aria-hidden="true" /> Peças que precisam ser pedidas</li>
               </ul>
             </div>
+          </div>
+        </section>
 
-            <div className="etiqueta">
-              <div className="alternar" role="radiogroup" aria-label="Forma de pagamento">
-                {[
-                  { id: 'anual', label: 'Anual', extra: `-${DESCONTO_PCT}%` },
-                  { id: 'mensal', label: 'Mensal' }
-                ].map((op) => (
-                  <button
-                    key={op.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={cobranca === op.id}
-                    className={cobranca === op.id ? 'ativo' : ''}
-                    onClick={() => setCobranca(op.id)}
-                  >
-                    {op.label}{op.extra && <span className="alternar-extra">{op.extra}</span>}
-                  </button>
-                ))}
-              </div>
-
-              {cobranca === 'anual' ? (
-                <div className="valor" aria-live="polite">
-                  <p className="valor-numero"><span className="valor-rs">R$</span>{fmt(CONFIG.precoAnual)}<span className="valor-per">por ano</span></p>
-                  <p className="valor-detalhe">
-                    Sai por <b>R$ {fmt(ANUAL_POR_MES)} por mês</b>. São {MESES_GRATIS} meses de graça:
-                    você economiza R$ {fmt(ECONOMIA_ANUAL)} em relação ao mensal.
-                  </p>
-                </div>
-              ) : (
-                <div className="valor" aria-live="polite">
-                  <p className="valor-numero"><span className="valor-rs">R$</span>{fmt(CONFIG.precoMensal)}<span className="valor-per">por mês</span></p>
-                  <p className="valor-detalhe">Sem fidelidade. Menos de R$ 1,70 por dia.</p>
-                </div>
-              )}
-
-              <BotaoWpp
-                className="largo"
-                msg={cobranca === 'anual'
-                  ? `Olá! Quero assinar o ${CONFIG.marca} no plano anual (R$ ${fmt(CONFIG.precoAnual)} por ano).`
-                  : `Olá! Quero assinar o ${CONFIG.marca} no plano mensal (R$ ${fmt(CONFIG.precoMensal)} por mês).`}
-              >
-                Assinar o {cobranca === 'anual' ? 'anual' : 'mensal'} pelo WhatsApp
-              </BotaoWpp>
-              <a className="etiqueta-demo" href={CONFIG.linkDemo} target="_blank" rel="noopener noreferrer">
-                Prefere testar antes? Abra a demonstração
+        {/* 7. PROVA (só material real) */}
+        <section className="secao prova">
+          <div className="largura prova-caixa">
+            <h2>Teste grátis por {CONFIG.diasTeste} dias e veja na sua oficina</h2>
+            <p className="lead">Todas as telas desta página são do sistema funcionando. Prefere mexer antes de se cadastrar? Abra a demonstração no celular.</p>
+            <div className="acoes">
+              <BotaoTeste origem="prova" />
+              <a className="btn btn-contorno" href={CONFIG.linkDemo} target="_blank" rel="noopener noreferrer" onClick={() => eventoPixel('ViewContent', { content_name: 'demo' })}>
+                <Play size={18} aria-hidden="true" /> Ver a demonstração
               </a>
             </div>
+            <p className="nota-pequena">Na demonstração, entre com usuário <strong>admin</strong> e senha <strong>admin</strong>.</p>
           </div>
         </section>
 
-        {/* ===== Dúvidas ===== */}
-        <section id="duvidas" className="duvidas">
-          <div className="largura largura-estreita">
-            <h2>Dúvidas comuns</h2>
-            {FAQS.map((f, i) => (
-              <details key={f.q} open={i === 0}>
-                <summary>{f.q}</summary>
-                <p>{f.a}</p>
-              </details>
-            ))}
+        {/* 8. OFERTA */}
+        <section id="oferta" className="secao oferta">
+          <div className="largura">
+            <h2>Escolha o seu plano</h2>
+            <p className="lead">Os dois começam com {CONFIG.diasTeste} dias grátis, sem cartão.</p>
+            <div className="planos">
+              <article className="plano plano-anual">
+                <span className="selo">Oferta de lançamento</span>
+                <h3>🔥 Plano Anual</h3>
+                <p className="de">De <s>R$ {fmt(CONFIG.precoMensal * 12)},00</s> por</p>
+                <p className="preco"><span className="rs">R$</span>{fmt(CONFIG.precoAnual)}<span className="per">,00/ano</span></p>
+                <p className="equivale">Equivale a <strong>R$ {ANUAL_MES} por mês</strong></p>
+                <p className="economia">Você economiza R$ {fmt(ECONOMIA)} (4 meses grátis)</p>
+                {CONFIG.parcelasAnual && <p className="parcelas">ou {CONFIG.parcelasAnual.vezes}x de R$ {CONFIG.parcelasAnual.valor} no cartão</p>}
+                <BotaoTeste origem="oferta_anual" plano="anual" className="btn-largo">Garantir o preço de lançamento</BotaoTeste>
+                {CONFIG.lancamentoAte && <p className="prazo">Preço de lançamento válido até {CONFIG.lancamentoAte}</p>}
+              </article>
+              <article className="plano">
+                <h3>Plano Mensal</h3>
+                <p className="preco"><span className="rs">R$</span>{fmt(CONFIG.precoMensal)}<span className="per">,00/mês</span></p>
+                <p className="equivale">Menos de R$ 1,70 por dia</p>
+                <p className="economia neutra">Sem fidelidade</p>
+                <BotaoTeste origem="oferta_mensal" plano="mensal" className="btn-largo btn-secundario">Assinar mensal</BotaoTeste>
+              </article>
+            </div>
+            <div className="incluso">
+              <p><strong>Nos dois planos:</strong> teste grátis de {CONFIG.diasTeste} dias sem cartão, todas as funcionalidades, celular e PC, funcionários, suporte pelo WhatsApp e atualizações. Cancele quando quiser, sem multa.</p>
+              <p className="ancora">Uma única troca de óleo que o sistema te lembra de avisar já paga o mês inteiro.</p>
+            </div>
           </div>
         </section>
 
-        {/* ===== Fecho ===== */}
-        <section className="fecho">
-          <div className="largura fecho-grade">
-            <div>
-              <h2>Teste hoje no seu celular.</h2>
-              <p>Leva 5 minutos para ver se serve para a sua oficina. Se gostar, a gente configura com você pelo WhatsApp.</p>
-            </div>
-            <div className="acoes">
-              <BotaoDemo />
-              <BotaoWpp>Falar no WhatsApp</BotaoWpp>
-            </div>
+        {/* 9. FAQ */}
+        <section id="duvidas" className="secao faq">
+          <div className="largura largura-texto">
+            <h2>Perguntas frequentes</h2>
+            {FAQ.map((f, i) => {
+              const aberta = faqAberta === i;
+              return (
+                <div key={f.q} className={`faq-item ${aberta ? 'aberta' : ''}`}>
+                  <h3>
+                    <button type="button" aria-expanded={aberta} aria-controls={`faq-${i}`} onClick={() => setFaqAberta(aberta ? -1 : i)}>
+                      {f.q} <ChevronDown size={20} aria-hidden="true" />
+                    </button>
+                  </h3>
+                  <p id={`faq-${i}`} hidden={!aberta}>{f.a}</p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 10. CHAMADA FINAL */}
+        <section className="secao final">
+          <div className="largura largura-texto final-caixa">
+            <h2>O que você está esperando para organizar a sua oficina?</h2>
+            <p className="lead">Cada dia no caderninho é carro esquecido, fiado que não volta e cliente que vai para o concorrente. Teste o {CONFIG.marca} por {CONFIG.diasTeste} dias e garanta o plano anual de lançamento por R$ {fmt(CONFIG.precoAnual)}.</p>
+            <BotaoTeste origem="final" className="btn-grande">Quero testar grátis agora</BotaoTeste>
+            <Confianca centro itens={['Sem instalar nada', 'Cancele quando quiser', 'Suporte pelo WhatsApp']} />
           </div>
         </section>
       </main>
 
       <footer className="rodape">
-        <div className="largura rodape-linha">
-          <span>{CONFIG.marca}, sistema para oficinas mecânicas e autopeças</span>
-          <span className="rodape-contato">
-            <a href={wppLink()} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} aria-hidden="true" /> {CONFIG.whatsappExibicao}</a>
+        <div className="largura rodape-grade">
+          <div>
+            <strong className="rodape-marca">{CONFIG.marca}</strong>
+            <p>Sistema para oficinas mecânicas e autopeças.</p>
+            {(CONFIG.responsavel || CONFIG.documento) && <p>{[CONFIG.responsavel, CONFIG.documento].filter(Boolean).join(', ')}</p>}
+          </div>
+          <div className="rodape-links">
+            <a href={wppLink()} target="_blank" rel="noopener noreferrer" onClick={() => clicouWpp('rodape')}><MessageCircle size={16} aria-hidden="true" /> {CONFIG.whatsappExibicao}</a>
             <a href={`mailto:${CONFIG.email}`}><Mail size={16} aria-hidden="true" /> {CONFIG.email}</a>
-          </span>
+            <a href="/privacidade.html">Política de Privacidade</a>
+            <a href="/termos.html">Termos de Uso</a>
+          </div>
         </div>
       </footer>
 
-      <a href={wppLink()} target="_blank" rel="noopener noreferrer" className="wpp-flutuante" aria-label="Falar no WhatsApp">
-        <MessageCircle size={24} aria-hidden="true" />
+      <a href={wppLink()} target="_blank" rel="noopener noreferrer" className="wpp-flutuante" aria-label="Falar no WhatsApp" onClick={() => clicouWpp('flutuante')}>
+        <MessageCircle size={28} aria-hidden="true" />
       </a>
     </>
   );
