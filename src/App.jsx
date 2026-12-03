@@ -23,7 +23,7 @@ const CONFIG = {
   lancamentoAte: null,          // ex.: '31/01/2027'  -> "Preço de lançamento válido até 31/01/2027"
 
   // Endereço do sistema (versão online com banco). Vazio = o teste grátis é pedido pelo WhatsApp.
-  linkApp: '',                  // ex.: 'https://app.autogestor.com.br'
+  linkApp: 'https://autogestor-app.vercel.app', // trocar pelo domínio próprio quando tiver
   linkDemo: 'https://autogestor-demo.vercel.app',
   videoDemo: '',                // ex.: '/video/os-whatsapp.mp4' (vídeo 2, sem som)
 
